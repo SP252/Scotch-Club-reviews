@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { supabase } from '@/lib/supabase/client'
+import { supabase, fetchAllRows } from '@/lib/supabase/client'
 
 type Whisky = {
   id: string
@@ -59,10 +59,10 @@ export default function UploadBottlePhotoPage() {
 
   useEffect(() => {
     async function loadWhiskies() {
-      const { data, error } = await supabase
+      const { data, error } = await fetchAllRows<Whisky>((start, end) => supabase
         .from('whiskies')
         .select('id, brand, name')
-        .order('brand', { ascending: true })
+        .order('brand', { ascending: true }).order('id').range(start, end))
 
       if (error) {
         setMessage(error.message)

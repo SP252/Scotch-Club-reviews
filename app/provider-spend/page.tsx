@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase/client'
+import { supabase, fetchAllRows } from '@/lib/supabase/client'
 
 type MaybeArray<T> = T | T[] | null
 
@@ -81,7 +81,7 @@ export default function ProviderSpendPage() {
       setLoading(true)
       setError('')
 
-      const { data, error } = await supabase
+      const { data, error } = await fetchAllRows((start, end) => supabase
         .from('whiskies')
         .select(`
           id,
@@ -92,7 +92,7 @@ export default function ProviderSpendPage() {
           provided_by_profile_id,
           provided_by:profiles!whiskies_provided_by_profile_id_fkey(display_name)
         `)
-        .order('date_added', { ascending: false })
+        .order('date_added', { ascending: false }).order('id').range(start, end))
 
       if (error) {
         setError(error.message)

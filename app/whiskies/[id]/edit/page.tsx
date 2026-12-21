@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { supabase } from '@/lib/supabase/client'
+import { supabase, fetchAllRows } from '@/lib/supabase/client'
 
 type Profile = {
   id: string
@@ -69,10 +69,10 @@ export default function EditWhiskyPage() {
             )
             .eq('id', id)
             .maybeSingle(),
-          supabase
+          fetchAllRows<Profile>((start, end) => supabase
             .from('profiles')
             .select('id, display_name')
-            .order('display_name', { ascending: true }),
+            .order('display_name', { ascending: true }).order('id').range(start, end)),
         ])
 
       if (profilesError) {

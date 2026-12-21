@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { supabase } from '@/lib/supabase/client'
+import { supabase, fetchAllRows } from '@/lib/supabase/client'
 
 type Profile = {
   id: string
@@ -88,14 +88,14 @@ export default function NewBottlePage() {
         { data: profilesData, error: profilesError },
         { data: whiskiesData, error: whiskiesError },
       ] = await Promise.all([
-        supabase
+        fetchAllRows<Profile>((start, end) => supabase
           .from('profiles')
           .select('id, display_name')
-          .order('display_name', { ascending: true }),
-        supabase
+          .order('display_name', { ascending: true }).order('id').range(start, end)),
+        fetchAllRows<{ brand: string }>((start, end) => supabase
           .from('whiskies')
           .select('brand')
-          .order('brand', { ascending: true }),
+          .order('brand', { ascending: true }).order('id').range(start, end)),
       ])
 
       if (profilesError) {

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { supabase } from '@/lib/supabase/client'
+import { supabase, fetchAllRows } from '@/lib/supabase/client'
 
 type Whisky = {
   id: string
@@ -69,18 +69,18 @@ export default function NewReviewPage() {
         { data: profilesData, error: profilesError },
         { data: sessionsData, error: sessionsError },
       ] = await Promise.all([
-        supabase
+        fetchAllRows<Whisky>((start, end) => supabase
           .from('whiskies')
           .select('id, brand, name')
-          .order('brand', { ascending: true }),
-        supabase
+          .order('brand', { ascending: true }).order('id').range(start, end)),
+        fetchAllRows<Profile>((start, end) => supabase
           .from('profiles')
           .select('id, display_name')
-          .order('display_name', { ascending: true }),
-        supabase
+          .order('display_name', { ascending: true }).order('id').range(start, end)),
+        fetchAllRows<Session>((start, end) => supabase
           .from('tasting_sessions')
           .select('id, tasting_date, location')
-          .order('location', { ascending: true }),
+          .order('location', { ascending: true }).order('id').range(start, end)),
       ])
 
       if (whiskiesError || profilesError || sessionsError) {
@@ -335,10 +335,10 @@ export default function NewReviewPage() {
       })
       setEntries(Array.from({ length: 8 }, () => makeEmptyEntry()))
 
-      const { data: refreshedSessions } = await supabase
+      const { data: refreshedSessions } = await fetchAllRows<Session>((start, end) => supabase
         .from('tasting_sessions')
         .select('id, tasting_date, location')
-        .order('location', { ascending: true })
+        .order('location', { ascending: true }).order('id').range(start, end))
 
       if (refreshedSessions) {
         setSessions(refreshedSessions as Session[])

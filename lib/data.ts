@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { fetchAllRows } from '@/lib/supabase/client'
 import type { Profile, ReviewListItem, Whisky, WhiskyStat } from '@/lib/types'
 
 export async function getRecentReviews(limit = 25): Promise<ReviewListItem[]> {
@@ -15,7 +16,7 @@ export async function getRecentReviews(limit = 25): Promise<ReviewListItem[]> {
       whiskies(brand, name, category),
       tasting_sessions(location)
     `)
-    .order('review_date', { ascending: false })
+    .order('review_date', { ascending: false }).order('id')
     .limit(limit)
 
   if (error) throw error
@@ -36,10 +37,10 @@ export async function getRecentReviews(limit = 25): Promise<ReviewListItem[]> {
 }
 
 export async function getWhiskies(): Promise<WhiskyStat[]> {
-  const { data, error } = await supabase
+  const { data, error } = await fetchAllRows((start, end) => supabase
     .from('whisky_stats')
     .select('*')
-    .order('avg_rating', { ascending: false, nullsFirst: false })
+    .order('avg_rating', { ascending: false, nullsFirst: false }).order('id').range(start, end))
 
   if (error) throw error
   return (data ?? []).map((row: any) => ({
@@ -61,7 +62,7 @@ export async function getWhiskyById(id: string): Promise<Whisky | null> {
 }
 
 export async function getReviewsForWhisky(id: string): Promise<ReviewListItem[]> {
-  const { data, error } = await supabase
+  const { data, error } = await fetchAllRows((start, end) => supabase
     .from('reviews')
     .select(`
       id,
@@ -75,7 +76,7 @@ export async function getReviewsForWhisky(id: string): Promise<ReviewListItem[]>
       tasting_sessions(location)
     `)
     .eq('whisky_id', id)
-    .order('review_date', { ascending: false })
+    .order('review_date', { ascending: false }).order('id').range(start, end))
 
   if (error) throw error
 
@@ -95,34 +96,35 @@ export async function getReviewsForWhisky(id: string): Promise<ReviewListItem[]>
 }
 
 export async function getProfiles(): Promise<Profile[]> {
-  const { data, error } = await supabase
+  const { data, error } = await fetchAllRows((start, end) => supabase
     .from('profiles')
     .select('id, display_name')
-    .order('display_name')
+    .order('display_name').order('id').range(start, end))
 
   if (error) throw error
   return data ?? []
 }
 
 export async function getWhiskyOptions(): Promise<Pick<Whisky, 'id' | 'brand' | 'name'>[]> {
-  const { data, error } = await supabase
+  const { data, error } = await fetchAllRows((start, end) => supabase
     .from('whiskies')
     .select('id, brand, name')
-    .order('brand')
+    .order('brand').order('id').range(start, end))
 
   if (error) throw error
   return data ?? []
 }
 
 export async function getDashboardStats() {
-  const [reviews, whiskies, leaderboard] = await Promise.all([
-    getRecentReviews(200),
-    getWhiskies(),
+  const [{ count, error }, whiskies] = await Promise.all([
+    supabase.from('reviews').select('id', { count: 'exact', head: true }),
     getWhiskies(),
   ])
+  if (error) throw error
+  const leaderboard = whiskies
 
   return {
-    totalReviews: reviews.length,
+    totalReviews: count ?? 0,
     totalWhiskies: whiskies.length,
     topBottle: leaderboard.find((w) => w.review_count >= 2) ?? leaderboard[0] ?? null,
   }

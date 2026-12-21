@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { supabase } from '@/lib/supabase/client'
+import { supabase, fetchAllRows } from '@/lib/supabase/client'
 
 type MaybeArray<T> = T | T[] | null
 
@@ -72,7 +72,7 @@ async function getWhiskyDetail(id: string): Promise<{ whisky: Whisky; reviews: R
         `)
         .eq('id', id)
         .single(),
-      supabase
+      fetchAllRows((start, end) => supabase
         .from('reviews')
         .select(`
           id,
@@ -83,7 +83,7 @@ async function getWhiskyDetail(id: string): Promise<{ whisky: Whisky; reviews: R
           session:tasting_sessions(tasting_date, location)
         `)
         .eq('whisky_id', id)
-        .order('review_date', { ascending: false }),
+        .order('review_date', { ascending: false }).order('id').range(start, end)),
     ])
 
   if (whiskyError) throw new Error(whiskyError.message)
