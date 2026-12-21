@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
-import { supabase } from '@/lib/supabase/client'
+import { supabase, fetchAllRows } from '@/lib/supabase/client'
 
 type MaybeArray<T> = T | T[] | null
 
@@ -79,7 +79,7 @@ export default function WhiskiesPage() {
 
       const [{ data: whiskiesData, error: whiskiesError }, { data: statsData, error: statsError }] =
         await Promise.all([
-          supabase
+          fetchAllRows((start, end) => supabase
             .from('whiskies')
             .select(`
               id,
@@ -91,8 +91,8 @@ export default function WhiskiesPage() {
               provided_by_profile_id,
               provided_by:profiles!whiskies_provided_by_profile_id_fkey(display_name)
             `)
-            .order('brand', { ascending: true }),
-          supabase.from('whisky_stats').select('id, review_count, avg_rating'),
+            .order('brand', { ascending: true }).order('id').range(start, end)),
+          fetchAllRows((start, end) => supabase.from('whisky_stats').select('id, review_count, avg_rating').order('id').range(start, end)),
         ])
 
       if (whiskiesError) {
