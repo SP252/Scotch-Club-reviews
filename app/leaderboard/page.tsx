@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase/client'
+import { supabase, fetchAllRows } from '@/lib/supabase/client'
 
 type WhiskyStat = {
   id: string
@@ -51,11 +51,11 @@ export default function LeaderboardPage() {
       setLoading(true)
       setError('')
 
-      const { data, error } = await supabase
+      const { data, error } = await fetchAllRows((start, end) => supabase
         .from('whisky_stats')
         .select('id, brand, name, category, review_count, avg_rating')
         .gte('review_count', 1)
-        .order('avg_rating', { ascending: false })
+        .order('avg_rating', { ascending: false }).order('id').range(start, end))
 
       if (error) {
         setError(error.message)
