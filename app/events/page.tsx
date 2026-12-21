@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase/client'
+import { supabase, fetchAllRows } from '@/lib/supabase/client'
 
 type MaybeArray<T> = T | T[] | null
 
@@ -76,13 +76,7 @@ function bottleSortKey(review: Review) {
 }
 
 async function fetchAllReviews(): Promise<ReviewRow[]> {
-  const pageSize = 1000
-  let from = 0
-  let done = false
-  const allRows: ReviewRow[] = []
-
-  while (!done) {
-    const { data, error } = await supabase
+  const { data, error } = await fetchAllRows((start, end) => supabase
       .from('reviews')
       .select(`
         id,
@@ -95,23 +89,9 @@ async function fetchAllReviews(): Promise<ReviewRow[]> {
       `)
       .not('review_date', 'is', null)
       .order('review_date', { ascending: false })
-      .range(from, from + pageSize - 1)
-
-    if (error) {
-      throw error
-    }
-
-    const rows = (data ?? []) as ReviewRow[]
-    allRows.push(...rows)
-
-    if (rows.length < pageSize) {
-      done = true
-    } else {
-      from += pageSize
-    }
-  }
-
-  return allRows
+      .order('id').range(start, end))
+  if (error) throw new Error(error.message)
+  return (data ?? []) as ReviewRow[]
 }
 
 export default function EventsPage() {
@@ -132,10 +112,10 @@ export default function EventsPage() {
           { data: sessionsData, error: sessionsError },
           reviewsData,
         ] = await Promise.all([
-          supabase
+          fetchAllRows((start, end) => supabase
             .from('tasting_sessions')
             .select('id, tasting_date, location')
-            .order('tasting_date', { ascending: false }),
+            .order('tasting_date', { ascending: false }).order('id').range(start, end)),
           fetchAllReviews(),
         ])
 
