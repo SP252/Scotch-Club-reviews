@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { supabase } from '@/lib/supabase/client'
+import { supabase, fetchAllRows } from '@/lib/supabase/client'
 
 type Whisky = {
   id: string
@@ -67,18 +67,18 @@ export default function EditReviewPage() {
         { data: sessionsData, error: sessionsError },
         { data: reviewData, error: reviewError },
       ] = await Promise.all([
-        supabase
+        fetchAllRows<Whisky>((start, end) => supabase
           .from('whiskies')
           .select('id, brand, name')
-          .order('brand', { ascending: true }),
-        supabase
+          .order('brand', { ascending: true }).order('id').range(start, end)),
+        fetchAllRows<Profile>((start, end) => supabase
           .from('profiles')
           .select('id, display_name')
-          .order('display_name', { ascending: true }),
-        supabase
+          .order('display_name', { ascending: true }).order('id').range(start, end)),
+        fetchAllRows<Session>((start, end) => supabase
           .from('tasting_sessions')
           .select('id, tasting_date, location')
-          .order('location', { ascending: true }),
+          .order('location', { ascending: true }).order('id').range(start, end)),
         supabase
           .from('reviews')
           .select('id, review_date, rating, notes, whisky_id, profile_id, session_id')
